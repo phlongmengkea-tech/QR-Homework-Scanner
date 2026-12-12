@@ -1,1 +1,566 @@
 
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QR Homework Scanner</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    * { font-family: 'Kantumruy Pro', sans-serif; }
+
+    body {
+      background: #f3f6fb;
+      color: #253247;
+    }
+
+    .app-header {
+      background: #174ea6;
+      color: white;
+      padding: 22px 0;
+    }
+
+    .app-card {
+      background: white;
+      border: 0;
+      border-radius: 16px;
+      box-shadow: 0 4px 18px rgba(0,0,0,.05);
+    }
+
+    .stat-number {
+      font-size: 30px;
+      font-weight: 700;
+      color: #174ea6;
+    }
+
+    #reader {
+      width: 100%;
+      overflow: hidden;
+      border-radius: 12px;
+    }
+
+    #reader video {
+      border-radius: 12px;
+    }
+
+    .btn-primary {
+      background: #174ea6;
+      border-color: #174ea6;
+    }
+
+    .btn-primary:hover {
+      background: #123d82;
+    }
+
+    .form-control {
+      min-height: 46px;
+    }
+
+    .result-box {
+      border-radius: 12px;
+      padding: 14px;
+      display: none;
+    }
+
+    .table td, .table th {
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    .small-muted {
+      color: #7b8798;
+      font-size: 13px;
+    }
+  </style>
+</head>
+
+<body>
+
+<header class="app-header">
+  <div class="container">
+    <h4 class="fw-bold mb-1">📚 QR Homework Scanner</h4>
+    <div class="small">ប្រព័ន្ធស្គែន និងកត់ត្រាការប្រគល់សៀវភៅកិច្ចការផ្ទះ</div>
+  </div>
+</header>
+
+<main class="container py-4">
+
+  <!-- Summary -->
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+      <div class="app-card p-3">
+        <div class="small-muted">ចំនួនសៀវភៅបានប្រគល់ថ្ងៃនេះ</div>
+        <div class="stat-number" id="totalToday">0</div>
+        <div class="small-muted" id="todayDate">កំពុងផ្ទុក...</div>
+      </div>
+    </div>
+
+    <div class="col-12 col-md-8">
+      <div class="app-card p-3 h-100">
+        <div class="fw-semibold mb-1">សេចក្ដីណែនាំ</div>
+        <div class="small-muted">
+          សូមបញ្ចូលមុខវិជ្ជា ឬប្រធានបទ រួចស្គែន QR Code របស់សិស្ស
+          ដើម្បីកត់ត្រាការប្រគល់សៀវភៅ។
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+
+    <!-- Scanner -->
+    <div class="col-12 col-lg-6">
+      <div class="app-card p-3 p-md-4">
+
+        <h5 class="fw-bold mb-3">📷 ស្គែន QR Code</h5>
+
+        <label class="form-label fw-semibold">មុខវិជ្ជា / ប្រធានបទ</label>
+        <input
+          type="text"
+          id="topic"
+          class="form-control mb-3"
+          placeholder="ឧ. គណិតវិទ្យា - ទំព័រទី២៤"
+        >
+
+        <div id="reader" class="mb-3"></div>
+
+        <div class="d-grid gap-2">
+          <button id="startBtn" class="btn btn-primary" onclick="startScanner()">
+            បើកកាមេរ៉ាស្គែន
+          </button>
+
+          <button id="stopBtn" class="btn btn-outline-secondary" onclick="stopScanner()" disabled>
+            បិទកាមេរ៉ា
+          </button>
+        </div>
+
+        <hr>
+
+        <label class="form-label fw-semibold">ឬបញ្ចូលលេខសម្គាល់សិស្សដោយដៃ</label>
+
+        <div class="input-group">
+          <input
+            type="text"
+            id="manualId"
+            class="form-control"
+            placeholder="ឧ. S001 ឬ HW:S001"
+          >
+          <button class="btn btn-primary" onclick="submitManual()">
+            កត់ត្រា
+          </button>
+        </div>
+
+        <div id="resultBox" class="result-box mt-3"></div>
+
+      </div>
+    </div>
+
+    <!-- Records -->
+    <div class="col-12 col-lg-6">
+      <div class="app-card p-3 p-md-4">
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">📋 កំណត់ត្រាថ្ងៃនេះ</h5>
+          <button class="btn btn-sm btn-outline-primary" onclick="loadSummary()">
+            ផ្ទុកឡើងវិញ
+          </button>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead class="table-light">
+              <tr>
+                <th>ល.រ</th>
+                <th>លេខសម្គាល់</th>
+                <th>ឈ្មោះសិស្ស</th>
+                <th>មុខវិជ្ជា / ប្រធានបទ</th>
+                <th>ស្ថានភាព</th>
+              </tr>
+            </thead>
+            <tbody id="recordsBody">
+              <tr>
+                <td colspan="5" class="text-center text-muted">
+                  កំពុងផ្ទុកទិន្នន័យ...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<footer class="text-center py-4 small-muted">
+  QR Homework Scanner
+</footer>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<script>
+/* =====================================
+   1. GOOGLE APPS SCRIPT API
+===================================== */
+
+// បន្ទាប់ពី Deploy Google Apps Script
+// សូមដាក់ URL ដែលបញ្ចប់ដោយ /exec នៅទីនេះ
+
+const API_URL = 'PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE';
+
+
+/* =====================================
+   2. GLOBAL VARIABLES
+===================================== */
+
+let html5QrCode = null;
+let isScanning = false;
+let isProcessing = false;
+
+
+/* =====================================
+   3. JSONP API REQUEST
+===================================== */
+
+function callAPI(params) {
+  return new Promise((resolve, reject) => {
+
+    if (!API_URL || API_URL.includes('PASTE_YOUR')) {
+      reject(new Error('សូមដាក់ Google Apps Script URL ជាមុនសិន'));
+      return;
+    }
+
+    const callbackName =
+      'qrCallback_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+
+    const script = document.createElement('script');
+
+    const timeout = setTimeout(() => {
+      cleanup();
+      reject(new Error('ការភ្ជាប់ទៅ Server ចំណាយពេលយូរ។ សូមសាកល្បងម្ដងទៀត។'));
+    }, 15000);
+
+    function cleanup() {
+      clearTimeout(timeout);
+      delete window[callbackName];
+      script.remove();
+    }
+
+    window[callbackName] = function(data) {
+      cleanup();
+      resolve(data);
+    };
+
+    const query = new URLSearchParams({
+      ...params,
+      callback: callbackName
+    });
+
+    script.src = API_URL + '?' + query.toString();
+
+    script.onerror = function() {
+      cleanup();
+      reject(new Error('មិនអាចភ្ជាប់ទៅ Google Apps Script បានទេ'));
+    };
+
+    document.body.appendChild(script);
+  });
+}
+
+
+/* =====================================
+   4. DISPLAY MESSAGE
+===================================== */
+
+function showMessage(message, success = true) {
+
+  const box = document.getElementById('resultBox');
+
+  box.style.display = 'block';
+
+  box.className = success
+    ? 'result-box mt-3 alert alert-success'
+    : 'result-box mt-3 alert alert-danger';
+
+  box.textContent = message;
+}
+
+
+/* =====================================
+   5. NORMALIZE QR VALUE
+===================================== */
+
+function normalizeQR(value) {
+  return String(value || '')
+    .trim()
+    .replace(/^HW:/i, '')
+    .trim()
+    .toUpperCase();
+}
+
+
+/* =====================================
+   6. SCAN STUDENT
+===================================== */
+
+async function scanStudent(rawValue) {
+
+  if (isProcessing) return;
+
+  const studentId = normalizeQR(rawValue);
+  const topic = document.getElementById('topic').value.trim();
+
+  if (!studentId) {
+    showMessage('មិនមានលេខសម្គាល់សិស្សទេ', false);
+    return;
+  }
+
+  if (!topic) {
+    showMessage('សូមបញ្ចូលមុខវិជ្ជា ឬប្រធានបទជាមុនសិន', false);
+    return;
+  }
+
+  isProcessing = true;
+
+  try {
+
+    showMessage('កំពុងកត់ត្រា...', true);
+
+    const result = await callAPI({
+      action: 'scan',
+      studentId: studentId,
+      topic: topic
+    });
+
+    if (result && result.ok) {
+
+      showMessage(result.message || ('បានកត់ត្រា ' + studentId), true);
+
+      document.getElementById('manualId').value = '';
+
+      await loadSummary();
+
+    } else {
+
+      showMessage(
+        result && result.message
+          ? result.message
+          : 'មិនអាចកត់ត្រាបានទេ',
+        false
+      );
+    }
+
+  } catch (error) {
+
+    showMessage(error.message, false);
+
+  } finally {
+
+    isProcessing = false;
+  }
+}
+
+
+/* =====================================
+   7. MANUAL INPUT
+===================================== */
+
+function submitManual() {
+
+  const value = document.getElementById('manualId').value.trim();
+
+  if (!value) {
+    showMessage('សូមបញ្ចូលលេខសម្គាល់សិស្ស', false);
+    return;
+  }
+
+  scanStudent(value);
+}
+
+
+/* =====================================
+   8. START CAMERA
+===================================== */
+
+async function startScanner() {
+
+  if (isScanning) return;
+
+  try {
+
+    if (!html5QrCode) {
+      html5QrCode = new Html5Qrcode('reader');
+    }
+
+    await html5QrCode.start(
+      { facingMode: 'environment' },
+      {
+        fps: 10,
+        qrbox: { width: 230, height: 230 }
+      },
+
+      async (decodedText) => {
+
+        if (isProcessing) return;
+
+        // ផ្អាកការស្គែន ដើម្បីកុំឱ្យកត់ត្រាដដែលៗ
+        await stopScanner();
+
+        await scanStudent(decodedText);
+      },
+
+      () => {}
+
+    );
+
+    isScanning = true;
+
+    document.getElementById('startBtn').disabled = true;
+    document.getElementById('stopBtn').disabled = false;
+
+    showMessage('កាមេរ៉ាបានបើករួចរាល់។ សូមស្គែន QR Code។', true);
+
+  } catch (error) {
+
+    showMessage(
+      'មិនអាចបើកកាមេរ៉ាបានទេ។ សូមពិនិត្យការអនុញ្ញាតប្រើកាមេរ៉ា។',
+      false
+    );
+  }
+}
+
+
+/* =====================================
+   9. STOP CAMERA
+===================================== */
+
+async function stopScanner() {
+
+  if (!html5QrCode || !isScanning) return;
+
+  try {
+
+    await html5QrCode.stop();
+    isScanning = false;
+
+    document.getElementById('startBtn').disabled = false;
+    document.getElementById('stopBtn').disabled = true;
+
+  } catch (error) {
+
+    console.error(error);
+  }
+}
+
+
+/* =====================================
+   10. LOAD TODAY SUMMARY
+===================================== */
+
+async function loadSummary() {
+
+  try {
+
+    const result = await callAPI({
+      action: 'summary'
+    });
+
+    if (!result || !result.ok) {
+      throw new Error('មិនអាចផ្ទុកទិន្នន័យបានទេ');
+    }
+
+    document.getElementById('totalToday').textContent =
+      result.total || 0;
+
+    document.getElementById('todayDate').textContent =
+      result.date || '';
+
+    const tbody = document.getElementById('recordsBody');
+
+    tbody.innerHTML = '';
+
+    const records = result.records || [];
+
+    if (records.length === 0) {
+
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="5" class="text-center text-muted">
+            មិនទាន់មានកំណត់ត្រាថ្ងៃនេះទេ
+          </td>
+        </tr>
+      `;
+
+      return;
+    }
+
+    records.forEach((record, index) => {
+
+      const tr = document.createElement('tr');
+
+      const values = [
+        index + 1,
+        record.student_id || '',
+        record.full_name || '',
+        record.subject_or_topic || '',
+        record.status || 'បានប្រគល់'
+      ];
+
+      values.forEach(value => {
+
+        const td = document.createElement('td');
+        td.textContent = value;
+        tr.appendChild(td);
+
+      });
+
+      tbody.appendChild(tr);
+    });
+
+  } catch (error) {
+
+    document.getElementById('recordsBody').innerHTML = `
+      <tr>
+        <td colspan="5" class="text-center text-danger">
+          ${escapeHTML(error.message)}
+        </td>
+      </tr>
+    `;
+  }
+}
+
+
+/* =====================================
+   11. ESCAPE HTML
+===================================== */
+
+function escapeHTML(value) {
+
+  return String(value).replace(/[&<>"']/g, char => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;'
+  })[char]);
+}
+
+
+/* =====================================
+   12. INITIALIZE
+===================================== */
+
+document.addEventListener('DOMContentLoaded', () => {
+
+  loadSummary();
+
+});
+</script>
+
+</body>
+</html>
+
