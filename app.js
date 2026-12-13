@@ -136,8 +136,10 @@ async function scanStudent(rawValue) {
 
     if (result && result.ok) {
 
-      showMessage(result.message || ('បានកត់ត្រា ' + studentId), true);
-
+      showMessage(
+  (result.full_name || result.studentName || studentId) + ' បានកត់ត្រាជោគជ័យ',
+  true
+);
       document.getElementById('manualId').value = '';
 
       // Do not submit this student's QR again during the current session.
