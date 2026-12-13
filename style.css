@@ -1,0 +1,64 @@
+* { font-family: 'Kantumruy Pro', sans-serif; }
+
+    body {
+      background: #f3f6fb;
+      color: #253247;
+    }
+
+    .app-header {
+      background: #174ea6;
+      color: white;
+      padding: 22px 0;
+    }
+
+    .app-card {
+      background: white;
+      border: 0;
+      border-radius: 16px;
+      box-shadow: 0 4px 18px rgba(0,0,0,.05);
+    }
+
+    .stat-number {
+      font-size: 30px;
+      font-weight: 700;
+      color: #174ea6;
+    }
+
+    #reader {
+      width: 100%;
+      overflow: hidden;
+      border-radius: 12px;
+    }
+
+    #reader video {
+      border-radius: 12px;
+    }
+
+    .btn-primary {
+      background: #174ea6;
+      border-color: #174ea6;
+    }
+
+    .btn-primary:hover {
+      background: #123d82;
+    }
+
+    .form-control {
+      min-height: 46px;
+    }
+
+    .result-box {
+      border-radius: 12px;
+      padding: 14px;
+      display: none;
+    }
+
+    .table td, .table th {
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    .small-muted {
+      color: #7b8798;
+      font-size: 13px;
+    }
